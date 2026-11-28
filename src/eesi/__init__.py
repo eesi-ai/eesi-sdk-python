@@ -58,6 +58,7 @@ from .errors import (
     ToolDefinitionError,
 )
 from .events import Event
+from .interpreter import Interpreter
 from .languages import describe as describe_language
 from .mcp import McpServer
 from .memory import (
@@ -93,6 +94,7 @@ __all__ = [
     "EESIError",
     "Event",
     "InMemoryStore",
+    "Interpreter",
     "LiveContext",
     "LocalAudio",
     "LocalMemoryStore",

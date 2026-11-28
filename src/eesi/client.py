@@ -28,6 +28,7 @@ from . import audio as _audio
 from ._version import __version__
 from .character import Character
 from .errors import ConfigurationError, EESIError
+from .interpreter import Interpreter, checked_language
 from .mcp import as_mcp_servers
 from .memory import InMemoryStore, LocalMemoryStore, Memory, MemoryPolicy
 
@@ -767,26 +768,17 @@ class NurClient:
             if tools not in ("server", "client"):
                 raise ConfigurationError('control is True, "server" or "client".')
             body["eesi_control"] = {"tools": tools}
-        limits = {
-            key: int(value)
-            for key, value in (
-                ("max_duration_seconds", max_duration),
-                ("silence_hangup_seconds", silence_hangup),
+        body.update(
+            _secret_terms(
+                max_duration=max_duration,
+                silence_hangup=silence_hangup,
+                webhook_url=webhook_url,
+                webhook_secret=webhook_secret,
+                metadata=metadata,
+                train=train,
+                record=record,
             )
-            if value is not None
-        }
-        if limits:
-            body["eesi_limits"] = limits
-        if webhook_url or webhook_secret:
-            if not (webhook_url and webhook_secret):
-                raise ConfigurationError(
-                    "A webhook needs both webhook_url and webhook_secret."
-                )
-            body["eesi_webhook"] = {"url": webhook_url, "secret": webhook_secret}
-        if metadata:
-            body["eesi_metadata"] = {str(k): str(v) for k, v in metadata.items()}
-        if not train or not record:
-            body["eesi_data"] = {"train": bool(train), "record": bool(record)}
+        )
         try:
             data = (
                 await self._request("POST", "/realtime/client_secrets", json=body)
@@ -871,6 +863,139 @@ class NurClient:
             player_name=player_name,
             join=join,
         )
+
+    # ── live translation ─────────────────────────────────────────────────
+
+    def interpreter(self, language: str, **options: Any) -> Interpreter:
+        """Live translation into *language*: someone speaks, and a beat later
+        Nur says the same words in *language*. See :class:`eesi.Interpreter`::
+
+            async with nur.interpreter("es", source_language="en", audio=nur.audio.local(echo="off")) as interpreter:
+                await interpreter.run()
+        """
+        return Interpreter(self, language, **options)
+
+    async def translation_secret(
+        self,
+        language: str,
+        *,
+        source_language: str | None = None,
+        voice: str | None = None,
+        instructions: str | None = None,
+        lock: Sequence[str] | str | None = None,
+        expires_in: int = 60,
+        max_duration: int | None = None,
+        silence_hangup: int | None = None,
+        webhook_url: str | None = None,
+        webhook_secret: str | None = None,
+        metadata: dict[str, str] | None = None,
+        train: bool = True,
+        record: bool = True,
+    ) -> ClientSecret:
+        """A credential a browser or a phone opens one interpreter with, over
+        WebRTC or a WebSocket, without your API key.
+
+        Send the device ``secret.join``: the TypeScript SDK's
+        ``interpret(join)`` (``@eesi/sdk/browser``) takes it as it is, and so
+        does any WebRTC client that posts its offer to ``join["callsUrl"]``
+        with ``Authorization: Bearer <join["token"]>``. The interpreter it
+        opens is the one configured here; ``lock`` keeps the device from
+        changing ``"instructions"`` or ``"voice"``. The other options work as
+        in :meth:`client_secret`.
+        """
+        target = checked_language(language, "language")
+        source = checked_language(source_language, "source_language")
+        output: dict[str, Any] = {"language": target}
+        if voice:
+            output["voice"] = await self.resolve_voice(voice)
+        session: dict[str, Any] = {
+            "type": "translation",
+            "audio": {"input": {"language": source or "auto"}, "output": output},
+        }
+        if instructions:
+            session["instructions"] = instructions
+        body: dict[str, Any] = {
+            "session": session,
+            "expires_after": {"anchor": "created_at", "seconds": int(expires_in)},
+            **_secret_terms(
+                max_duration=max_duration,
+                silence_hangup=silence_hangup,
+                webhook_url=webhook_url,
+                webhook_secret=webhook_secret,
+                metadata=metadata,
+                train=train,
+                record=record,
+            ),
+        }
+        if lock is not None:
+            body["eesi_lock"] = lock if isinstance(lock, str) else list(lock)
+        data = (
+            await self._request("POST", "/realtime/client_secrets", json=body)
+        ).json()
+        value = data.get("value") or data.get("client_secret", {}).get("value")
+        ice = (await self._request("GET", "/realtime/ice-servers")).json()
+        query = {
+            "model": self.model,
+            "language": target,
+            "source": "sdk-client",
+            "token": value,
+        }
+        if source:
+            query["source_language"] = source
+        url = f"{self.realtime_url}/translations?{urlencode(query)}"
+        expires_at = float(data.get("expires_at") or time.time() + expires_in)
+        return ClientSecret(
+            value=value,
+            expires_at=expires_at,
+            url=url,
+            session=data.get("session") or session,
+            lock=tuple(data.get("eesi_lock") or ("instructions", "tools")),
+            join={
+                "callsUrl": f"{self.base_url}/v1/realtime/translations/calls",
+                "token": value,
+                "iceServers": ice.get("ice_servers") or [],
+                "url": url,
+                "expiresAt": expires_at,
+                "language": target,
+                "sourceLanguage": source,
+            },
+        )
+
+
+def _secret_terms(
+    *,
+    max_duration: int | None,
+    silence_hangup: int | None,
+    webhook_url: str | None,
+    webhook_secret: str | None,
+    metadata: dict[str, str] | None,
+    train: bool,
+    record: bool,
+) -> dict[str, Any]:
+    """What any client secret may carry beside its session: limits, a webhook,
+    your tags and what is kept."""
+    terms: dict[str, Any] = {}
+    limits = {
+        key: int(value)
+        for key, value in (
+            ("max_duration_seconds", max_duration),
+            ("silence_hangup_seconds", silence_hangup),
+        )
+        if value is not None
+    }
+    if limits:
+        terms["eesi_limits"] = limits
+    if webhook_url or webhook_secret:
+        if not (webhook_url and webhook_secret):
+            raise ConfigurationError(
+                "A webhook needs both webhook_url and webhook_secret."
+            )
+        terms["eesi_webhook"] = {"url": webhook_url, "secret": webhook_secret}
+    if metadata:
+        terms["eesi_metadata"] = {str(k): str(v) for k, v in metadata.items()}
+    if not train or not record:
+        terms["eesi_data"] = {"train": bool(train), "record": bool(record)}
+    return terms
 
 
 def _local_timezone() -> str | None:

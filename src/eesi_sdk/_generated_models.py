@@ -24,6 +24,10 @@ class APIKeyResponse(BaseModel):
 
 
 class ResponseFormat(Enum):
+    """
+    `verbose_json` adds speakers, timings and the language.
+    """
+
     json = "json"
     text = "text"
     verbose_json = "verbose_json"
@@ -44,26 +48,61 @@ class BodyCreateTranscriptionV1AudioTranscriptionsPost(BaseModel):
             title="File",
         ),
     ]
+    """
+    The recording: audio, or a video with an audio track. Up to 1 GB.
+    """
     model: Annotated[str, Field(title="Model")]
+    """
+    `nur-v1`.
+    """
     language: Annotated[str | None, Field(title="Language")] = None
+    """
+    The spoken language, such as `en` or `ar`. Detected when left out.
+    """
     prompt: Annotated[str | None, Field(title="Prompt")] = None
+    """
+    Names and words the transcript should expect.
+    """
     response_format: Annotated[
         ResponseFormat | None, Field(title="Response Format")
     ] = ResponseFormat.json
+    """
+    `verbose_json` adds speakers, timings and the language.
+    """
     temperature: Annotated[float | None, Field(title="Temperature")] = 0.0
+    """
+    Decoding temperature. 0, the default, is the steadiest.
+    """
     timestamp_granularities__: Annotated[
         list[TimestampGranularity] | None,
         Field(alias="timestamp_granularities[]", title="Timestamp Granularities[]"),
     ] = None
+    """
+    `word`, `segment` or both, with `verbose_json`.
+    """
     stream: Annotated[bool | None, Field(title="Stream")] = False
+    """
+    Stream the transcript as it is written.
+    """
     store: Annotated[bool | None, Field(title="Store")] = True
+    """
+    `false` keeps no copy of the transcript in your history.
+    """
 
 
 class Engine(Enum):
+    """
+    `nur-v1`.
+    """
+
     nur_v1 = "nur-v1"
 
 
 class Category(Enum):
+    """
+    Where the voice sits in your library.
+    """
+
     general = "general"
     conversational = "conversational"
     narrative = "narrative"
@@ -76,13 +115,23 @@ class Category(Enum):
 
 class Description(RootModel[str]):
     root: Annotated[str, Field(max_length=500, title="Description")]
+    """
+    A note about the voice.
+    """
 
 
 class Language(RootModel[str]):
     root: Annotated[str, Field(max_length=16, title="Language")]
+    """
+    The clip's language, such as `en` or `ar-EG`.
+    """
 
 
 class Gender(Enum):
+    """
+    For filtering your library.
+    """
+
     female = "female"
     male = "male"
     neutral = "neutral"
@@ -90,6 +139,9 @@ class Gender(Enum):
 
 class Accent(RootModel[str]):
     root: Annotated[str, Field(max_length=32, title="Accent")]
+    """
+    For filtering your library.
+    """
 
 
 class BodyCreateVoiceV1VoicesPost(BaseModel):
@@ -100,16 +152,49 @@ class BodyCreateVoiceV1VoicesPost(BaseModel):
             title="File",
         ),
     ]
+    """
+    3 to 10 seconds of one person speaking, without music.
+    """
     name: Annotated[str, Field(max_length=255, min_length=1, title="Name")]
+    """
+    What to call the voice.
+    """
     consent_attested: Annotated[bool | None, Field(title="Consent Attested")] = False
+    """
+    Must be `true`: the person whose voice it is agreed to it.
+    """
     ref_text: Annotated[str | None, Field(title="Ref Text")] = None
+    """
+    What the clip says, word for word, when you know it.
+    """
     engine: Annotated[Engine | None, Field(title="Engine")] = Engine.nur_v1
+    """
+    `nur-v1`.
+    """
     category: Annotated[Category | None, Field(title="Category")] = Category.general
+    """
+    Where the voice sits in your library.
+    """
     description: Annotated[Description | None, Field(title="Description")] = None
+    """
+    A note about the voice.
+    """
     language: Annotated[Language | None, Field(title="Language")] = None
+    """
+    The clip's language, such as `en` or `ar-EG`.
+    """
     gender: Annotated[Gender | None, Field(title="Gender")] = None
+    """
+    For filtering your library.
+    """
     accent: Annotated[Accent | None, Field(title="Accent")] = None
+    """
+    For filtering your library.
+    """
     prefer_isolated: Annotated[bool | None, Field(title="Prefer Isolated")] = None
+    """
+    For a clip with a room in it: `true` speaks from the voice alone, `false` from the clip as recorded. Decided from the recording when left out.
+    """
 
 
 class BodySeparateReferenceClipV1VoicesSeparatePost(BaseModel):
@@ -120,6 +205,36 @@ class BodySeparateReferenceClipV1VoicesSeparatePost(BaseModel):
             title="File",
         ),
     ]
+
+
+class Version(RootModel[int]):
+    root: Annotated[int, Field(ge=1, title="Version")]
+    """
+    A published version. By default the live one, else the draft.
+    """
+
+
+class Visitor(RootModel[str]):
+    root: Annotated[str, Field(max_length=128, min_length=1, title="Visitor")]
+    """
+    Your own id for the person calling, remembered apart from call to call.
+    """
+
+
+class ClientSecretCompanion(BaseModel):
+    """
+    One of your companions, called as ``POST /v1/realtime/companions/{id}/calls`` calls it.
+    """
+
+    id: Annotated[str, Field(max_length=36, min_length=1, title="Id")]
+    version: Annotated[Version | None, Field(title="Version")] = None
+    """
+    A published version. By default the live one, else the draft.
+    """
+    visitor: Annotated[Visitor | None, Field(title="Visitor")] = None
+    """
+    Your own id for the person calling, remembered apart from call to call.
+    """
 
 
 class Tools(Enum):
@@ -195,6 +310,9 @@ class ClientSecretResponse(BaseModel):
     eesi_webhook: Annotated[dict[str, str] | None, Field(title="Eesi Webhook")] = None
     eesi_metadata: Annotated[dict[str, str] | None, Field(title="Eesi Metadata")] = None
     eesi_data: Annotated[dict[str, bool] | None, Field(title="Eesi Data")] = None
+    eesi_companion: Annotated[dict[str, Any] | None, Field(title="Eesi Companion")] = (
+        None
+    )
 
 
 class ClientSecretWebhook(BaseModel):
@@ -290,9 +408,21 @@ class KeepDesignedVoiceRequest(BaseModel):
     """
 
     take_id: Annotated[str, Field(max_length=8192, title="Take Id")]
+    """
+    The take's `take_id`, as it came.
+    """
     audio: Annotated[str, Field(max_length=4194304, title="Audio")]
+    """
+    The take's `audio`, as it came.
+    """
     name: Annotated[str, Field(max_length=255, min_length=1, title="Name")]
+    """
+    What to call the voice.
+    """
     category: Annotated[Category | None, Field(title="Category")] = Category.characters
+    """
+    Where the voice sits in your library.
+    """
 
 
 class LatencyBin(BaseModel):
@@ -402,12 +532,25 @@ class Status(Enum):
     voicemail = "voicemail"
 
 
+class Greeting1(RootModel[str]):
+    root: Annotated[str, Field(max_length=600, title="Greeting")]
+    """
+    The exact first sentence. Without it, Nur opens in her own words.
+    """
+
+
 class Voice(RootModel[str]):
     root: Annotated[str, Field(max_length=128, title="Voice")]
+    """
+    A voice id from `GET /v1/voices`. Nur's own voice when left out.
+    """
 
 
 class EndAt(RootModel[int]):
     root: Annotated[int, Field(gt=0, title="End At")]
+    """
+    Unix seconds by which the call must end, however long it waited.
+    """
 
 
 class PhoneCallRequest(BaseModel):
@@ -416,23 +559,59 @@ class PhoneCallRequest(BaseModel):
     """
 
     to: Annotated[str, Field(pattern="^\\+[1-9]\\d{6,14}$", title="To")]
+    """
+    The number to call, in E.164: `+14155550123`.
+    """
     instructions: Annotated[
         str, Field(max_length=16000, min_length=1, title="Instructions")
     ]
-    greeting: Annotated[Greeting | None, Field(title="Greeting")] = None
+    """
+    What the call is for and everything Nur should know: who she is on the call, the news to give, what to ask.
+    """
+    greeting: Annotated[Greeting1 | None, Field(title="Greeting")] = None
+    """
+    The exact first sentence. Without it, Nur opens in her own words.
+    """
     voice: Annotated[Voice | None, Field(title="Voice")] = None
+    """
+    A voice id from `GET /v1/voices`. Nur's own voice when left out.
+    """
     metadata: Annotated[dict[str, str] | None, Field(title="Metadata")] = None
+    """
+    Your own tags, returned with the call. Up to 16.
+    """
     request_id: Annotated[UUID | None, Field(title="Request Id")] = None
+    """
+    Your own UUID for this call. Sending it again with the same body returns the same call and never dials twice. Required to set `max_duration_seconds`, `end_at`, `record_audio`, `train`, `answering_machine_detection` or `allow_opt_out`.
+    """
     max_duration_seconds: Annotated[
         int | None, Field(ge=30, le=28800, title="Max Duration Seconds")
     ] = 1800
+    """
+    The longest the call may last.
+    """
     end_at: Annotated[EndAt | None, Field(title="End At")] = None
+    """
+    Unix seconds by which the call must end, however long it waited.
+    """
     record_audio: Annotated[bool | None, Field(title="Record Audio")] = False
+    """
+    Keep the call's audio, where your organization records calls. By default only its words are kept.
+    """
     train: Annotated[bool | None, Field(title="Train")] = False
+    """
+    Allow the call to improve Nur, where your organization allows it. Off by default.
+    """
     answering_machine_detection: Annotated[
         bool | None, Field(title="Answering Machine Detection")
     ] = True
+    """
+    Hang up on an answering machine; the call then reads back `status: "voicemail"` and no transcript.
+    """
     allow_opt_out: Annotated[bool | None, Field(title="Allow Opt Out")] = False
+    """
+    Let the person ask not to be called again: the call ends and reads back `opt_out: true`. Later calls are not blocked; stop them yourself.
+    """
 
 
 class Role(Enum):
@@ -476,21 +655,58 @@ class PhoneNumber(BaseModel):
     channel: Annotated[Channel | None, Field(title="Channel")] = None
 
 
+class Name1(RootModel[str]):
+    root: Annotated[str, Field(max_length=80, title="Name")]
+    """
+    What Nur calls the person when they call her lines.
+    """
+
+
 class PhoneNumberConfirmation(BaseModel):
     number: Annotated[str, Field(pattern="^\\+[1-9]\\d{6,14}$", title="Number")]
+    """
+    The number the code went to.
+    """
     code: Annotated[str, Field(pattern="^\\d{6}$", title="Code")]
-    name: Annotated[Name | None, Field(title="Name")] = None
+    """
+    The six digits the person received.
+    """
+    name: Annotated[Name1 | None, Field(title="Name")] = None
+    """
+    What Nur calls the person when they call her lines.
+    """
     verification_id: Annotated[UUID | None, Field(title="Verification Id")] = None
+    """
+    The UUID sent with the code, if any.
+    """
 
 
 class PhoneNumberList(BaseModel):
     data: Annotated[list[PhoneNumber], Field(title="Data")]
 
 
+class Channel1(Enum):
+    """
+    How the code goes: a text, or a call that reads it out. A text the carrier refuses becomes a call.
+    """
+
+    text = "text"
+    call = "call"
+
+
 class PhoneNumberRequest(BaseModel):
     number: Annotated[str, Field(pattern="^\\+[1-9]\\d{6,14}$", title="Number")]
-    channel: Annotated[Channel | None, Field(title="Channel")] = Channel.text
+    """
+    The number to confirm, in E.164: `+14155550123`.
+    """
+    channel: Annotated[Channel1 | None, Field(title="Channel")] = Channel1.text
+    """
+    How the code goes: a text, or a call that reads it out. A text the carrier refuses becomes a call.
+    """
     verification_id: Annotated[UUID | None, Field(title="Verification Id")] = None
+    """
+    Your own UUID for a fresh proof, even for a number your organization confirmed before. Send it again to confirm. A number confirmed this way is not one Nur may call on the shared line.
+    """
 
 
 class PhoneReadiness(BaseModel):
@@ -594,6 +810,10 @@ class SpeechModelsResponse(BaseModel):
 
 
 class ResponseFormat1(Enum):
+    """
+    `mp3`, `wav` or `pcm` (24 kHz, 16-bit, mono).
+    """
+
     mp3 = "mp3"
     opus = "opus"
     aac = "aac"
@@ -613,16 +833,34 @@ class StreamFormat(Enum):
 
 class Source(RootModel[str]):
     root: Annotated[str, Field(max_length=64, title="Source")]
+    """
+    Your own label for what asked, kept with the generation.
+    """
 
 
 class SpeechRequest(BaseModel):
     model: Annotated[str, Field(title="Model")]
-    input: Annotated[str, Field(max_length=4096, min_length=1, title="Input")]
+    """
+    `nur-v1`.
+    """
+    input: Annotated[str, Field(max_length=30000, min_length=1, title="Input")]
+    """
+    The text to speak, in any language.
+    """
     voice: Annotated[str, Field(title="Voice")]
+    """
+    A voice id from `GET /v1/voices` (`ev_d116d96b`), or a built-in voice's name such as `Nur`.
+    """
     response_format: Annotated[
         ResponseFormat1 | None, Field(title="Response Format")
     ] = ResponseFormat1.mp3
+    """
+    `mp3`, `wav` or `pcm` (24 kHz, 16-bit, mono).
+    """
     speed: Annotated[float | None, Field(ge=0.25, le=4.0, title="Speed")] = 1.0
+    """
+    Speaking rate.
+    """
     stream_format: Annotated[StreamFormat | None, Field(title="Stream Format")] = (
         StreamFormat.audio
     )
@@ -630,15 +868,36 @@ class SpeechRequest(BaseModel):
     Use "sse" with response_format="pcm" for incremental synthesis (24 kHz, mono, signed 16-bit little-endian PCM). MP3 and WAV SSE only frame the completed file as audio deltas.
     """
     instructions: Annotated[str | None, Field(title="Instructions")] = None
+    """
+    A voice described in words, such as "female, low pitch, british accent", used when `voice` is `auto`.
+    """
     language: Annotated[str | None, Field(title="Language")] = None
+    """
+    The text's language, such as `fr` or `ar-EG`, when you want to be explicit.
+    """
     normalize_text: Annotated[bool | None, Field(title="Normalize Text")] = False
+    """
+    Read numbers, dates and currency as words.
+    """
     source: Annotated[Source | None, Field(title="Source")] = None
+    """
+    Your own label for what asked, kept with the generation.
+    """
     store: Annotated[bool | None, Field(title="Store")] = True
+    """
+    `false` keeps no copy of the text or audio in your history.
+    """
 
 
 class TextRequest(BaseModel):
     to: Annotated[str, Field(pattern="^\\+[1-9]\\d{6,14}$", title="To")]
+    """
+    In E.164. On the shared EESI line, a number confirmed with a code.
+    """
     text: Annotated[str, Field(max_length=640, min_length=1, title="Text")]
+    """
+    The message.
+    """
 
 
 class TurnMetricsCoverage(BaseModel):
@@ -817,16 +1076,11 @@ class VoiceDesignTake(BaseModel):
 
 class VoiceIsolation(BaseModel):
     """
-    The recording pulled apart, as the studio needs to show it.
+    The voice taken out of the room it was recorded in.
 
     `snr_db` is the voice against everything that was around it: high is a
-    clean take, low is a room. `in_use` is which clip synthesis reads — a
-    default the person can change, not a decision made for them.
-
-    Which model did the separating is deliberately not here. It is on the row
-    for support to read, and this response is what the console renders — a
-    customer-facing surface has no business naming the weights behind it, and
-    the surest way to keep a name out of a UI is to not send it.
+    clean take, low is a room. `in_use` says the voice speaks from the
+    isolated clip rather than the recording.
     """
 
     snr_db: Annotated[float, Field(title="Snr Db")]
@@ -875,6 +1129,9 @@ class VoiceResponse(BaseModel):
 
 class VoiceUpdateRequest(BaseModel):
     name: Annotated[str, Field(max_length=255, min_length=1, title="Name")]
+    """
+    The voice's new name.
+    """
 
 
 class VoicesListResponse(BaseModel):
@@ -933,11 +1190,14 @@ class ClientSecretRequest(BaseModel):
     may not change.
     """
 
-    session: Annotated[dict[str, Any], Field(title="Session")]
+    session: Annotated[dict[str, Any] | None, Field(title="Session")] = None
     """
-    A session.update body: instructions, audio, tools, ...
+    A session.update body: instructions, audio, tools, ... Required unless `eesi_companion` names a companion.
     """
     expires_after: ClientSecretExpiry | None = None
+    """
+    How long the secret may wait to be spent: 10 to 600 seconds, 60 by default.
+    """
     eesi_context: Annotated[dict[str, str] | None, Field(title="Eesi Context")] = None
     """
     Live-state blocks by key, with the limits of eesi.context.update.
@@ -967,6 +1227,10 @@ class ClientSecretRequest(BaseModel):
     eesi_data: ClientSecretData | None = None
     """
     Keep the session out of training, or out of storage.
+    """
+    eesi_companion: ClientSecretCompanion | None = None
+    """
+    Open a WebRTC call to one of your companions instead: its persona, voice, workflow and memory, none of which the client can change.
     """
 
 

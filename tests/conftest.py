@@ -44,6 +44,30 @@ def run_async(fn: Callable[..., Any] | None = None, *, timeout: float = 30.0) ->
     return wrap(fn) if fn is not None else wrap
 
 
+class SpeakerAndMicrophone:
+    """Like LocalAudio: a 24 kHz speaker and a 16 kHz microphone in one."""
+
+    sample_rate = 24_000
+    input_rate = 16_000
+
+    def __init__(self, chunks: int) -> None:
+        self.captured = b"\x10\x00" * 320 * chunks
+
+    async def frames(self):
+        for offset in range(0, len(self.captured), 640):
+            yield self.captured[offset : offset + 640]
+            await asyncio.sleep(0)
+
+    def play(self, pcm: bytes) -> None:
+        pass
+
+    def flush(self) -> None:
+        pass
+
+    def buffered_seconds(self) -> float:
+        return 0.0
+
+
 class FakeAPI:
     """The REST endpoints the Nur SDK calls, answered in memory."""
 
@@ -89,6 +113,10 @@ class FakeAPI:
                         else None
                     ),
                 },
+            )
+        if path == "/v1/realtime/ice-servers":
+            return httpx.Response(
+                200, json={"ice_servers": [{"urls": ["turn:turn.example:3478"]}]}
             )
         if path == "/v1/realtime/ticket":
             return httpx.Response(200, json={"ticket": "rt_plain", "expires_in": 30})

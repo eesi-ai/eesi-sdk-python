@@ -40,7 +40,7 @@ from urllib.parse import urlencode
 
 from . import _protocol as wire
 from ._initiative import Initiative, Moment, moment_instructions
-from .audio import AudioInput, AudioOutput, Resampler
+from .audio import AudioInput, AudioOutput, Resampler, capture_rate
 from .context import ContextPublisher, LiveContext
 from .errors import (
     AuthenticationError,
@@ -1208,10 +1208,9 @@ class Session:
     async def _pump_audio(self) -> None:
         if self.input is None:
             return
-        if self.input.sample_rate != wire.INPUT_SAMPLE_RATE:
-            self._in_resampler = Resampler(
-                self.input.sample_rate, wire.INPUT_SAMPLE_RATE
-            )
+        rate = capture_rate(self.input)
+        if rate != wire.INPUT_SAMPLE_RATE:
+            self._in_resampler = Resampler(rate, wire.INPUT_SAMPLE_RATE)
         async for frame in self.input.frames():
             if self._closing:
                 return

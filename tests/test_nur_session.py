@@ -15,7 +15,7 @@ import json
 from typing import Literal
 
 import pytest
-from conftest import FakeAPI, run_async
+from conftest import FakeAPI, SpeakerAndMicrophone, run_async
 from eesi import AuthenticationError, NurClient, Started, ToolContext
 from eesi.audio import PlayoutClock
 from fake_gateway import FakeGateway
@@ -110,6 +110,20 @@ async def test_connect_sends_the_character_then_its_state_then_a_greeting(api):
         assert "greet" in greeting["response"]["instructions"]
         assert gateway.frames.index(greeting) > gateway.frames.index(contexts[-1])
         assert started and started[0].session_id == gateway.session_id
+
+
+@run_async
+async def test_a_local_microphone_reaches_the_character_at_its_own_rate(api):
+    device = SpeakerAndMicrophone(chunks=10)
+    async with FakeGateway() as gateway:
+        session = (
+            client(gateway, api).npc(name="Kael", greeting=False).connect(audio=device)
+        )
+        async with session:
+            await gateway.wait_for(
+                lambda _: len(gateway.sent_audio()) >= len(device.captured)
+            )
+        assert gateway.sent_audio() == device.captured
 
 
 @run_async

@@ -195,6 +195,13 @@ class FakeGateway:
     def of_type(self, kind: str) -> list[dict[str, Any]]:
         return [frame for frame in self.frames if frame.get("type") == kind]
 
+    def sent_audio(self) -> bytes:
+        """Every audio chunk the client appended, joined."""
+        return b"".join(
+            base64.b64decode(frame["audio"])
+            for frame in self.of_type("input_audio_buffer.append")
+        )
+
     # ── what a model would do ────────────────────────────────────────────
 
     async def reply(

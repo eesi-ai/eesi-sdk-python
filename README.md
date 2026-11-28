@@ -155,6 +155,26 @@ starts the session with them, and the `session.ended` webhook is what it learns
 from (`await kael.learn_from_session(verify_webhook(body, headers, secret), player_id=...)`).
 `MemoryPolicy(rules="Only game facts...")` says what may be remembered.
 
+## Live translation
+
+An interpreter is a session that never answers: someone speaks, and a beat
+later Nur says the same words in another language. You get the text of both.
+
+```python
+# With headphones: the microphone stays open while a translation plays.
+async with nur.interpreter("ar-EG", source_language="en", audio=nur.audio.local(echo="off")) as interpreter:
+    interpreter.on("transcript.final", lambda event: print("heard:", event.text))
+    interpreter.on("response.completed", lambda event: print("said: ", event.text))
+    await interpreter.run()
+```
+
+Leave `source_language` out to detect it sentence by sentence. Feed a phone
+line or a stream with `send_audio()`, a recording with `WavInput`, and set
+`text_only=True` for subtitles alone. For a browser or an app, mint
+`await nur.translation_secret("ar-EG", source_language="en")` and send the
+device `secret.join`: the TypeScript SDK's `interpret(join)` opens it over
+WebRTC, with the browser's echo cancellation.
+
 ## Several players, any language, speaking first
 
 ```python
@@ -211,8 +231,8 @@ Claude Code must be signed in on that computer (`claude`, or `claude setup-token
 - The guide: [docs.eesi.ai/realtime/characters](https://docs.eesi.ai/realtime/characters)
 - Examples in [`examples/`](examples): an RPG NPC wired to a game loop, a
   companion with long memory, a multiplayer character, a tool-using support
-  agent, a game server that hands clients secrets, and a scripted run you can
-  put in CI.
+  agent, a game server that hands clients secrets, a scripted run you can put
+  in CI, and an interpreter for your microphone or a recording.
 
 ## The REST client
 

@@ -80,6 +80,13 @@ class AudioOutput(Protocol):
     def buffered_seconds(self) -> float: ...
 
 
+def capture_rate(source: AudioInput) -> int:
+    """The rate *source*'s frames come at. :class:`LocalAudio` is a microphone
+    and a speaker in one: its ``sample_rate`` is the speaker's (24 kHz) and its
+    microphone's frames are ``input_rate`` (16 kHz)."""
+    return getattr(source, "input_rate", source.sample_rate)
+
+
 def _samples(pcm: bytes) -> array.array:
     values = array.array("h")
     values.frombytes(pcm[: len(pcm) - len(pcm) % 2])

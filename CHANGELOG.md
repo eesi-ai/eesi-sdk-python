@@ -9,6 +9,14 @@ may change public APIs; such changes are listed under **Changed**.
 
 ### Added
 
+- Live translation: `nur.interpreter(language, source_language=..., audio=...)`
+  opens an interpreter (someone speaks, Nur says it in `language` a beat
+  later), with `send_audio`, `translate(text)`, `set_languages` and the usual
+  events (`transcript.final` is what was heard, `response.completed` its
+  translation). `nur.translation_secret(...)` mints a secret a browser or an
+  app opens one interpreter with over WebRTC; its `join` carries the ICE
+  servers.
+
 - Remote MCP servers: `McpServer(url, label=..., allowed_tools=...,
   authorization=...)` in a character's `mcp_servers=`. EESI lists the
   server's tools, offers them to the character and runs every call itself;
@@ -34,6 +42,12 @@ may change public APIs; such changes are listed under **Changed**.
   `Status1` (was `Status2`) and `VoiceResponse.status` is `Status2` (was
   `Status3`). Code that compares values is unaffected; code that imports these
   generated names must follow them.
+
+### Fixed
+
+- This computer's microphone (`nur.audio.local()`) reached characters and
+  interpreters at 1.5 times its speed: its frames are 16 kHz, and they were
+  resampled as if they were at its speaker's 24 kHz.
 
 ## 0.4.0
 
