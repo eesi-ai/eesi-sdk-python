@@ -933,7 +933,12 @@ class NurClient:
             await self._request("POST", "/realtime/client_secrets", json=body)
         ).json()
         value = data.get("value") or data.get("client_secret", {}).get("value")
-        ice = (await self._request("GET", "/realtime/ice-servers")).json()
+        # The relay credentials go to an untrusted device, so they end with its
+        # call: the wait before the secret is spent, then the call. Past the
+        # route's bound they keep the default, which outlasts any call.
+        horizon = int(expires_in) + int(max_duration) if max_duration else 0
+        call = {"seconds": horizon} if 0 < horizon <= 10_800 else None
+        ice = (await self._request("GET", "/realtime/ice-servers", params=call)).json()
         query = {
             "model": self.model,
             "language": target,

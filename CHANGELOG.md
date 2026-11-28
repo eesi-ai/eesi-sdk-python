@@ -14,8 +14,8 @@ may change public APIs; such changes are listed under **Changed**.
   later), with `send_audio`, `translate(text)`, `set_languages` and the usual
   events (`transcript.final` is what was heard, `response.completed` its
   translation). `nur.translation_secret(...)` mints a secret a browser or an
-  app opens one interpreter with over WebRTC; its `join` carries the ICE
-  servers.
+  app opens one interpreter with over WebRTC; its `join` carries ICE servers
+  whose relay credentials end with the call.
 
 - Remote MCP servers: `McpServer(url, label=..., allowed_tools=...,
   authorization=...)` in a character's `mcp_servers=`. EESI lists the

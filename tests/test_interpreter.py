@@ -189,5 +189,7 @@ async def test_a_translation_secret_opens_the_interpreter_on_a_device(api):
     )
     assert secret.join["token"] == secret.value == "rt_secret"
     assert secret.join["iceServers"] == [{"urls": ["turn:turn.example:3478"]}]
+    ice = next(r for r in api.requests if r.url.path == "/v1/realtime/ice-servers")
+    assert ice.url.params["seconds"] == "1860", "the secret's wait, then its call"
     assert json.loads(json.dumps(secret.join))  # sent to the device as it is
     assert secret.url.startswith("wss://api.example/v1/realtime/translations?")
